@@ -73,3 +73,14 @@ The queries answer questions such as:
 ## Author
 
 Navjot Kaur
+
+## Test status
+
+The main project script has been run locally with **MySQL 8.4.13**. The final department summary returned:
+
+| Department | Enrollments | Total paid |
+|---|---:|---:|
+| CSE | 9 | 115000.00 |
+| IT | 0 | 0.00 |
+
+The sample dataset intentionally includes an IT course with no enrollments and one enrollment with no payment record so the `NOT EXISTS` and `LEFT JOIN` examples return meaningful results.
