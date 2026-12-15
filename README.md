@@ -16,11 +16,10 @@ The sample dataset is fictional and is intended for learning and demonstration.
 
 | File | Purpose |
 |---|---|
-| `StudentEnrollment_FeePayments_Project.sql` | Main, reproducible project script. Creates the tables, inserts sample data, and runs analysis queries. |
-| `StudentEnrollments_Analysis.sql` | Focused examples of filtering, sorting, grouping, joins, and subqueries on the enrollment data. |
-| `StudentEnrollments_Transactions.sql` | Original transaction and row-locking demonstration. |
+| `StudentEnrollment_FeePayments_Project.sql` | Main, reproducible project script. Creates the tables, loads sample data, and runs the analysis queries. |
+| `StudentEnrollments_Transactions.sql` | Separate examples for duplicate prevention, COMMIT, ROLLBACK, and row locking with two MySQL sessions. |
 
-**Recommended starting point:** Run `StudentEnrollment_FeePayments_Project.sql`. It is the main project file and contains the full database setup and analysis.
+**Recommended starting point:** Run `StudentEnrollment_FeePayments_Project.sql`. It is the main project file and contains the database setup and analysis.
 
 ## SQL concepts demonstrated
 
@@ -33,7 +32,7 @@ The sample dataset is fictional and is intended for learning and demonstration.
 - INNER JOIN and LEFT JOIN
 - Subqueries and NOT EXISTS
 - Fee-payment summaries and outstanding balance calculations
-- Transaction and row-locking examples in the separate transaction file
+- Transactions, COMMIT, ROLLBACK, and row locking
 
 ## Requirements
 
@@ -50,7 +49,9 @@ The sample dataset is fictional and is intended for learning and demonstration.
    SOURCE /absolute/path/to/StudentEnrollment_FeePayments_Project.sql;
    ```
 
-The script creates or selects the `student_enrollment_db` database. It does not drop existing tables. Its sample inserts use primary-key handling so the same sample data can be loaded again without adding duplicate rows.
+The script creates or selects the `student_enrollment_db` database. It does not drop existing tables. Its sample inserts use duplicate-key handling so the sample data can be loaded again without adding duplicate rows.
+
+To try the transaction examples, run `StudentEnrollments_Transactions.sql` after the main project script. The row-locking exercise is documented for two separate MySQL sessions.
 
 ## Example analyses
 
@@ -66,8 +67,8 @@ The queries answer questions such as:
 ## Notes
 
 - All names, enrollment records, and fee amounts are fictional sample data.
-- The main project script is designed for MySQL.
-- The separate transaction demonstration includes transaction and row-locking scenarios. Row-locking behavior that involves two users must be tested using two separate MySQL sessions.
+- The project is written for MySQL.
+- Row-locking behavior must be tested using two separate MySQL sessions; running both sessions in one connection does not demonstrate concurrency.
 
 ## Author
 
