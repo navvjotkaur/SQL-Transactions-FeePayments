@@ -1,80 +1,106 @@
--- SQL Script: StudentEnrollments Transaction and Locking Demo
+-- ============================================================
+-- TRANSACTION AND ROW-LOCKING DEMONSTRATION
+-- Database: student_enrollment_db
+-- MySQL: 8.0+
+--
+-- PREREQUISITE:
+-- Run StudentEnrollment_FeePayments_Project.sql first.
+--
+-- This file uses the existing StudentEnrollments table.
+-- It does not drop or recreate the table.
+-- ============================================================
 
--- Step 1: Create Table
-DROP TABLE IF EXISTS StudentEnrollments;
+USE student_enrollment_db;
 
-CREATE TABLE StudentEnrollments (
-    enrollment_id INT PRIMARY KEY,
-    student_name VARCHAR(100) NOT NULL,
-    course_id VARCHAR(10) NOT NULL,
-    enrollment_date DATE NOT NULL,
-    UNIQUE (student_name, course_id)
-);
+-- PART 1: Demonstrate duplicate prevention.
+-- The UNIQUE constraint on (student_name, course_id) prevents
+-- Aisha from enrolling in CSE101 a second time.
+-- INSERT IGNORE keeps the demonstration from stopping on an error.
 
--- Step 2: Insert Initial Data
-INSERT INTO StudentEnrollments 
+START TRANSACTION;
+
+INSERT IGNORE INTO StudentEnrollments
+    (enrollment_id, student_name, course_id, enrollment_date)
 VALUES
-(1, 'Ashish', 'CSE101', '2024-07-01'),
-(2, 'Smaran', 'CSE102', '2024-07-01'),
-(3, 'Vaibhav', 'CSE101', '2024-07-01');
+    (10, 'Aisha', 'CSE101', CURDATE());
 
--------------------------------------------------------------
--- Part A: Prevent Duplicate Enrollments Using Locking
--------------------------------------------------------------
+SELECT ROW_COUNT() AS rows_inserted;
+-- Expected: 0 because this student/course pair already exists.
 
--- User A
+ROLLBACK;
+
+-- PART 2: Demonstrate COMMIT.
+-- This temporary demonstration row is committed, inspected,
+-- and then removed so the main sample dataset stays unchanged.
+
 START TRANSACTION;
-INSERT INTO StudentEnrollments 
-VALUES (4, 'Ashish', 'CSE101', CURDATE());
+
+INSERT INTO StudentEnrollments
+    (enrollment_id, student_name, course_id, enrollment_date)
+VALUES
+    (20, 'Commit Demo', 'IT101', CURDATE())
+ON DUPLICATE KEY UPDATE
+    enrollment_date = VALUES(enrollment_date);
+
 COMMIT;
 
--- User B (will fail due to unique constraint)
+SELECT *
+FROM StudentEnrollments
+WHERE enrollment_id = 20;
+
+DELETE FROM StudentEnrollments
+WHERE enrollment_id = 20;
+
+-- PART 3: Demonstrate ROLLBACK.
+-- This temporary row is inserted inside a transaction and then
+-- rolled back, so it should not remain in the table.
+
 START TRANSACTION;
-INSERT INTO StudentEnrollments 
-VALUES (5, 'Ashish', 'CSE101', CURDATE());
-COMMIT;
 
--------------------------------------------------------------
--- Part B: Use SELECT FOR UPDATE to Lock Student Record
--------------------------------------------------------------
+INSERT INTO StudentEnrollments
+    (enrollment_id, student_name, course_id, enrollment_date)
+VALUES
+    (21, 'Rollback Demo', 'IT101', CURDATE());
 
--- User A
-START TRANSACTION;
-SELECT * FROM StudentEnrollments
-WHERE student_name = 'Ashish' AND course_id = 'CSE101'
-FOR UPDATE;
--- User A keeps transaction open here
+ROLLBACK;
 
--- User B (will be blocked until User A commits/rolls back)
-START TRANSACTION;
-UPDATE StudentEnrollments
-SET enrollment_date = '2024-07-15'
-WHERE student_name = 'Ashish' AND course_id = 'CSE101';
-COMMIT;
+SELECT *
+FROM StudentEnrollments
+WHERE enrollment_id = 21;
+-- Expected: 0 rows.
 
--------------------------------------------------------------
--- Part C: Demonstrate Locking Preserving Consistency
--------------------------------------------------------------
+-- PART 4: Demonstrate SELECT ... FOR UPDATE with TWO sessions.
+--
+-- Do not run the two sessions one after another in the same
+-- connection. Open two separate MySQL Terminal windows/sessions.
+--
+-- SESSION A:
+--   START TRANSACTION;
+--   SELECT *
+--   FROM StudentEnrollments
+--   WHERE enrollment_id = 1
+--   FOR UPDATE;
+--
+-- Keep Session A's transaction open.
+--
+-- SESSION B (in a second MySQL connection):
+--   START TRANSACTION;
+--   UPDATE StudentEnrollments
+--   SET enrollment_date = enrollment_date
+--   WHERE enrollment_id = 1;
+--
+-- Session B waits because Session A holds the row lock.
+--
+-- Back in SESSION A:
+--   COMMIT;
+--
+-- The waiting UPDATE in Session B can now finish. Then run:
+--   COMMIT;
+--
+-- The no-op UPDATE is intentional: it demonstrates the lock
+-- without changing the sample enrollment date.
 
--- User A
-START TRANSACTION;
-SELECT * FROM StudentEnrollments
-WHERE student_name = 'Ashish' AND course_id = 'CSE101'
-FOR UPDATE;
-UPDATE StudentEnrollments
-SET enrollment_date = '2024-08-01'
-WHERE student_name = 'Ashish' AND course_id = 'CSE101';
-COMMIT;
-
--- User B (run concurrently)
-START TRANSACTION;
-SELECT * FROM StudentEnrollments
-WHERE student_name = 'Ashish' AND course_id = 'CSE101'
-FOR UPDATE;
-UPDATE StudentEnrollments
-SET enrollment_date = '2024-08-15'
-WHERE student_name = 'Ashish' AND course_id = 'CSE101';
-COMMIT;
-
--- Final check
-SELECT * FROM StudentEnrollments;
+-- PART 5: Final verification
+SELECT *
+FROM StudentEnrollments
+ORDER BY enrollment_id;
